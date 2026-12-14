@@ -43,6 +43,7 @@ public sealed class RollupReviewRound2Tests : IDisposable
     {
         public Func<string, byte[]?> Replacement { get; init; } = _ => null;
         public int Replaced { get; private set; }
+        public int Blocked { get; private set; }
 
         public ITakenFile? TryTake(string path) =>
             OutboxFileTaker.Default.TryTake(path) is { } inner ? new Taken(this, path, inner) : null;
@@ -66,7 +67,18 @@ public sealed class RollupReviewRound2Tests : IDisposable
                     var temp = _path + ".incoming";
                     File.WriteAllBytes(temp, bytes);
                     File.SetLastWriteTimeUtc(temp, DateTime.UtcNow);
-                    File.Move(temp, _path, overwrite: true); // the path now names another file
+                    try
+                    {
+                        File.Move(temp, _path, overwrite: true);
+                    }
+                    catch (Exception ex) when (OperatingSystem.IsWindows() &&
+                        (ex.HResult == unchecked((int)0x80070020) || ex.HResult == unchecked((int)0x80070005)))
+                    {
+                        // Windows denies the move while the verified file is held with no sharing.
+                        // Defer cleanup so the test can retry this exact move after disposal.
+                        _owner.Blocked++;
+                        return false;
+                    }
                     _owner.Replaced++;
                 }
                 return _inner.Delete();
@@ -91,7 +103,17 @@ public sealed class RollupReviewRound2Tests : IDisposable
         _f.FileTaker = taker;
 
         _f.Pass().Deleted.Should().Be(0);
-        taker.Replaced.Should().Be(1);
+        if (OperatingSystem.IsWindows())
+        {
+            taker.Blocked.Should().Be(1);
+            taker.Replaced.Should().Be(0);
+            File.Exists(path).Should().BeTrue();
+            File.Move(path + ".incoming", path, overwrite: true);
+        }
+        else
+        {
+            taker.Replaced.Should().Be(1);
+        }
         File.Exists(path).Should().BeTrue();
         File.ReadAllBytes(path).Should().Equal(newer, "the replacement is never the file deleted");
 
