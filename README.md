@@ -258,7 +258,7 @@ Other open-source projects by the same author, published as [Designs/OS](https:/
 - **[Pick-It](https://pick-it.designs-os.com/)** — a Revit add-in that picks a colour from anywhere on screen and shows its RGB values on the ribbon. ([source](https://github.com/jedbjorn/pick-it))
 - **[Drive-It](https://drive-it.designs-os.com/)** — an MCP server and Revit 2026 add-in that lets Claude, ChatGPT or Codex work in your Revit session, with every script visible and rollback when one fails. Alpha. ([source](https://github.com/jedbjorn/drive-it))
 - **[md-converter](https://md-converter.designs-os.com)** — a static web app that renders themed Markdown into styled, shareable HTML. ([source](https://github.com/jedbjorn/md-converter))
-- **[Storybench](https://github.com/jedbjorn/storybench)** — a local workspace for developing videos with an AI production agent.
+- **[Storybench](https://designs-os.com/storybench/)** — plan videos and slides together, then review each draft with your coding agent. ([source](https://github.com/jedbjorn/storybench-next))
 - **[AnJ Cloud](https://anj-cloud.designs-os.com/)** — household file sync from a gateway you host yourself, with clients for Linux, macOS, Windows and Android. ([source](https://github.com/jedbjorn/anj-cloud))
 
 ## License
