@@ -8,10 +8,10 @@ This is **not** `src/RST.UI/Assets/lookup/addin_lookup.json`. That file is a run
 
 | Companion | Repo | Status | Pin |
 |---|---|---|---|
-| Gantt-It | [`jedbjorn/gantt-it`](https://github.com/jedbjorn/gantt-it) | `shippable` | `v1.1.2`, `GanttIt-1.1.2.msi` |
-| Splash-It | [`jedbjorn/splash-it`](https://github.com/jedbjorn/splash-it) | `shippable` | `v1.1.2`, `SplashIt-1.1.2.msi` |
-| Pick-It | [`jedbjorn/pick-it`](https://github.com/jedbjorn/pick-it) | `shippable` | `v1.0.1`, `PickIt-1.0.1.msi` |
-| Drive-It (alpha) | [`jedbjorn/drive-it`](https://github.com/jedbjorn/drive-it) | `shippable` | `v0.2.0`, `DriveIt-0.2.0.msi` |
+| Gantt-It | [`jedbjorn/gantt-it`](https://github.com/jedbjorn/gantt-it) | `shippable` | `v1.1.3`, `GanttIt-1.1.3.msi` |
+| Splash-It | [`jedbjorn/splash-it`](https://github.com/jedbjorn/splash-it) | `shippable` | `v1.1.3`, `SplashIt-1.1.3.msi` |
+| Pick-It | [`jedbjorn/pick-it`](https://github.com/jedbjorn/pick-it) | `shippable` | `v1.0.2`, `PickIt-1.0.2.msi` |
+| Drive-It (alpha) | [`jedbjorn/drive-it`](https://github.com/jedbjorn/drive-it) | `shippable` | `v0.5.1`, `DriveIt-0.5.1.msi` |
 
 Each companion's tray asset pattern (`PickIt-<version>.msi`, `DriveIt-<version>.msi`, …) is in `ProductCatalog.AssetPatterns`; a new companion needs its own line there before the tray can install it.
 
@@ -37,11 +37,11 @@ How the bundle is built and tested: [`installer-bundle/README.md`](../installer-
       "defaultSelected": false,
       "stage": null,
       "release": {
-        "tag": "v1.1.0",
-        "asset": "GanttIt-1.1.0.msi",
-        "sha256": "06f403468ae484526dc7e8ddc9251bf2b34715ddcb14d668049b63c74d1eb18b",
+        "tag": "v1.1.3",
+        "asset": "GanttIt-1.1.3.msi",
+        "sha256": "6a5dd03acb85777878594aba7a8c943614dd1ca06fc76b121984fd06f25b477e",
         "upgradeCode": "644FCAD5-E631-4441-9A11-75F175565136",
-        "version": "1.1.0"
+        "version": "1.1.3"
       }
     }
   ]
@@ -59,7 +59,7 @@ How the bundle is built and tested: [`installer-bundle/README.md`](../installer-
 | `addinClientId` | The ClientId in the companion's `.addin`. `null` until known; required when `shippable`. |
 | `vendorId` | The VendorId in the companion's `.addin`. Must be `DSOS` when `shippable` (C6). |
 | `defaultSelected` | Whether the checkbox starts ticked. `false` for every companion: installing one is opt-in. |
-| `stage` | `null` for a released product, or `"alpha"` for an early one. An alpha's setup checkbox reads `Drive-It 0.2.0 Alpha (Revit 2026)` and the tray shows an **Alpha** badge beside its name. Set it back to `null` when the companion leaves alpha. |
+| `stage` | `null` for a released product, or `"alpha"` for an early one. An alpha's setup checkbox reads `Drive-It 0.5.1 Alpha (Revit 2026, 2027)` and the tray shows an **Alpha** badge beside its name. Set it back to `null` when the companion leaves alpha. |
 | `release` | The pinned release, or `null`. Required when `shippable`; when present it must be complete: `tag`, `asset` (an `.msi`), `sha256` (64 lowercase hex), `upgradeCode` (GUID), `version`. |
 
 Every field is present on every entry (use `null` where a value is not known yet). Unknown fields are rejected, so a misspelt field fails the build instead of being ignored.
@@ -92,45 +92,45 @@ A companion repo must meet all seven before rst-c marks it `shippable`. Gantt-It
 | C2 | A **stable UpgradeCode**, never changed once shipped. | Detection and upgrade work across standalone and chained installs. |
 | C3 | `MajorUpgrade` that upgrades older versions in place and **blocks downgrade**. | A newer standalone install is never replaced by an older pinned one. |
 | C4 | Clean **silent** install and uninstall (`msiexec /i X.msi /qn`, `msiexec /x X.msi /qn`): exit 0, no prompts, no reboot, no UI-only properties needed. | Burn runs it silently. |
-| C5 | Published as an asset on a **GitHub Release** of its repo, under the exact asset name recorded in the pin. | rst-c pins `tag` + `asset`. Asset names carry the version (`GanttIt-1.1.0.msi`), so the name is fixed per pin, not across pins. |
+| C5 | Published as an asset on a **GitHub Release** of its repo, under the exact asset name recorded in the pin. | rst-c pins `tag` + `asset`. Asset names carry the version (`GanttIt-1.1.3.msi`), so the name is fixed per pin, not across pins. |
 | C6 | Installs its own `.addin` per Revit year under `%AppData%\Autodesk\Revit\Addins\<year>\`, with its own ClientId and VendorId `DSOS`; no files under `%AppData%\RST\`. | No overlap with rst-c's files. |
 | C7 | No dependency on rst-c being installed, and rst-c has none on it. | Everything stays stock after setup. |
 
-Known behavior of the current companions, relevant to C4: Gantt-It, Splash-It and Pick-It carry a launch condition that needs Revit 2025, 2026 or 2027 to be installed (`Installed OR REVIT2025FOUND OR REVIT2026FOUND OR REVIT2027FOUND`); Drive-It's needs Revit 2026 (`Installed OR REVIT2026FOUND`). Drive-It's install also runs its own registration script, which checks its bundled Node.js and Python runtimes, needs the .NET 8 runtime (downloading it from `dot.net` if no copy is found), and adds a `drive-it` entry to the user's Claude Desktop, Claude Code and Codex MCP configurations. On a machine with none of them, the silent install fails with that message instead of installing nothing. The bundle marks companions non-vital, so this never rolls back rst-c. CI runners have no Revit, so the bundle smoke creates stub `Revit.exe` files in `C:\Program Files\Autodesk\Revit <year>\` (the companions' default-folder detection, as for `RST.msi`); the install-order mechanics run against a test-only fixture MSI.
+Known behavior of the current companions, relevant to C4: Gantt-It, Splash-It and Pick-It carry a launch condition that needs Revit 2025, 2026 or 2027 to be installed (`Installed OR REVIT2025FOUND OR REVIT2026FOUND OR REVIT2027FOUND`); Drive-It requires Revit 2026 or 2027 (`Installed OR REVIT2026FOUND OR REVIT2027FOUND`). Drive-It's install also runs its own registration script, which checks its bundled Node.js and Python runtimes, checks the .NET runtime for the operator window, and registers a `drive-it` entry with detected MCP clients. On a machine with none of them, the silent install fails with that message instead of installing nothing. The bundle marks companions non-vital, so this never rolls back rst-c. CI runners have no Revit, so the bundle smoke creates stub `Revit.exe` files in `C:\Program Files\Autodesk\Revit <year>\` (the companions' default-folder detection, as for `RST.msi`); the install-order mechanics run against a test-only fixture MSI.
 
 ## Bumping a pin
 
-Do this when a companion publishes a new release, or to make an `in_development` companion `shippable`. One PR per bump. The values below use Gantt-It `v1.1.0` as the example; substitute the repo and tag.
+Do this when a companion publishes a new release, or to make an `in_development` companion `shippable`. One PR per bump. The values below use Gantt-It `v1.1.3` as the example; substitute the repo and tag.
 
 1. **Tag.** Pick a full release (not a pre-release) and record its tag.
 
    ```sh
    gh release list -R jedbjorn/gantt-it
-   gh release view v1.1.0 -R jedbjorn/gantt-it --json tagName,isPrerelease,assets \
+   gh release view v1.1.3 -R jedbjorn/gantt-it --json tagName,isPrerelease,assets \
      -q '.tagName, .isPrerelease, (.assets[] | [.name, .digest] | @tsv)'
    ```
 
-2. **Asset.** Record the exact name of the release's single `.msi` asset (`GanttIt-1.1.0.msi`). The per-year `.zip` files are manual-install packages and are never pinned.
+2. **Asset.** Record the exact name of the release's single `.msi` asset (`GanttIt-1.1.3.msi`). The per-year `.zip` files are manual-install packages and are never pinned.
 
 3. **sha256.** Download the MSI and hash it yourself. It must equal both GitHub's `digest` from step 1 and the line in the release's `SHA256SUMS.txt` (every companion publishes one). Record it in lowercase; the validation test rejects uppercase (PowerShell's `Get-FileHash` prints uppercase, so lower it first).
 
    ```sh
-   gh release download v1.1.0 -R jedbjorn/gantt-it -p GanttIt-1.1.0.msi -p SHA256SUMS.txt -D pin/
-   sha256sum pin/GanttIt-1.1.0.msi
-   grep GanttIt-1.1.0.msi pin/SHA256SUMS.txt
+   gh release download v1.1.3 -R jedbjorn/gantt-it -p GanttIt-1.1.3.msi -p SHA256SUMS.txt -D pin/
+   sha256sum pin/GanttIt-1.1.3.msi
+   grep GanttIt-1.1.3.msi pin/SHA256SUMS.txt
    ```
 
 4. **upgradeCode.** Read it from the downloaded MSI, not from memory, and check it against the companion's `installer/Product.wxs` at the tag. For an existing companion it must be **unchanged** from the previous pin (C2). If it changed, stop: the companion broke C2, and the bump does not go ahead. Record it without braces (`644FCAD5-…`, not `{644FCAD5-…}` as `msiinfo` prints it); the validation test accepts only that form.
 
    ```sh
    # Linux (msitools):
-   msiinfo export pin/GanttIt-1.1.0.msi Property | grep -E 'UpgradeCode|ProductVersion|ALLUSERS|MSIINSTALLPERUSER'
+   msiinfo export pin/GanttIt-1.1.3.msi Property | grep -E 'UpgradeCode|ProductVersion|ALLUSERS|MSIINSTALLPERUSER'
    # Windows, from the companion's checkout at the tag: its own checker prints the identity and fails on a wrong one
-   powershell -File installer\inspect-msi.ps1 -Msi pin\GanttIt-1.1.0.msi -Version 1.1.0
-   git -C ../gantt-it show v1.1.0:installer/Product.wxs | grep UpgradeCode
+   powershell -File installer\inspect-msi.ps1 -Msi pin\GanttIt-1.1.3.msi -Version 1.1.3
+   git -C ../gantt-it show v1.1.3:installer/Product.wxs | grep UpgradeCode
    ```
 
-5. **version.** Record the release's version without the `v` (`1.1.0`). It must equal the MSI's `ProductVersion` from step 4.
+5. **version.** Record the release's version without the `v` (`1.1.3`). It must equal the MSI's `ProductVersion` from step 4.
 
 6. **Re-verify C1–C7 on the new pin** (next section). A pin moves only when all seven still hold.
 
