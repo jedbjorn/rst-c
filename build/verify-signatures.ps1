@@ -217,6 +217,9 @@ $expectStaged = @{
   R27  = @('addins\RST.Bootstrap.dll', 'app\RST.Core.dll', 'app\RST.Engine.dll', 'app\RST.UI.dll')
   Tray = @('RST.Core.dll', 'RST.Tray.dll', 'RST.Tray.exe', 'RST.UI.dll')
 }
+foreach ($tree in 'R25', 'R26') {
+  $expectStaged[$tree] += @('app\net10\RST.Core.dll', 'app\net10\RST.Engine.dll', 'app\net10\RST.UI.dll')
+}
 foreach ($tree in 'R25', 'R26', 'R27', 'Tray') {
   $root = Join-Path $StageRoot $tree
   $pes = @(Get-ChildItem $root -Recurse -File | Where-Object { $_.Extension -in '.dll', '.exe' } | Sort-Object FullName)

@@ -31,6 +31,52 @@ public sealed class EngineLocationTests : IDisposable
         File.WriteAllText(path, "engine");
     }
 
+    [Theory]
+    [InlineData("R25", 8, false)]
+    [InlineData("R26", 8, false)]
+    [InlineData("R25", 10, true)]
+    [InlineData("R26", 10, true)]
+    [InlineData("R27", 10, false)]
+    public void Runtime_selects_the_engine_in_the_same_install_scope(string year, int clr, bool updated)
+    {
+        var machine = Path.Combine(_root, "Program Files", "RST", year);
+        var user = Path.Combine(AppData, "RST", year);
+        var addins = Path.Combine(AppData, "Autodesk", "Revit", "Addins", "20" + year[1..]);
+        foreach (var (bootstrap, root) in new[] { (machine, machine), (addins, user) })
+        {
+            var app = Path.Combine(root, "app");
+            Touch(Path.Combine(app, "RST.Engine.dll"));
+            var (resolved, _) = EngineLocation.Resolve(bootstrap, AppData, year, File.Exists);
+            var expected = updated ? Path.Combine(app, "net10") : app;
+            // A missing .NET 10 payload must never silently pick the older engine.
+            Assert.Equal(expected, EngineLocation.ForRuntime(resolved, year, clr));
+            if (year != "R27") Touch(Path.Combine(app, "net10", "RST.Engine.dll"));
+            Assert.Equal(expected, EngineLocation.ForRuntime(resolved, year, clr));
+        }
+    }
+
+    [Theory]
+    [InlineData("R27", 8)]
+    [InlineData("R25", 9)]
+    [InlineData("R26", 11)]
+    [InlineData("R28", 10)]
+    public void Unsupported_hosts_do_not_guess_an_engine(string year, int clr) =>
+        Assert.Throws<PlatformNotSupportedException>(() => EngineLocation.ForRuntime(_root, year, clr));
+
+    [Fact]
+    public void Missing_legacy_engine_does_not_redirect_a_machine_install_to_the_user_copy()
+    {
+        var machine = Path.Combine(_root, "Program Files", "RST", "R26");
+        var app = Path.Combine(machine, "app");
+        Touch(Path.Combine(app, "net10", "RST.Engine.dll"));
+        Touch(Path.Combine(AppData, "RST", "R26", "app", "RST.Engine.dll"));
+
+        var (resolved, layout) = EngineLocation.Resolve(machine, AppData, "R26", File.Exists);
+        Assert.Equal(EngineLocation.BesideBootstrap, layout);
+        Assert.Equal(Path.Combine(app, "net10"), EngineLocation.ForRuntime(resolved, "R26", 10));
+        Assert.Equal(app, EngineLocation.ForRuntime(resolved, "R26", 8));
+    }
+
     [Fact]
     public void Per_machine_layout_loads_the_engine_beside_the_bootstrap()
     {

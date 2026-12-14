@@ -13,6 +13,8 @@
     HKLM\Software\Microsoft\Windows\CurrentVersion\Run  RST = "<tray>" --startup
 #>
 
+. (Join-Path $PSScriptRoot 'assert-engine-layout.ps1')
+
 $MachineUpgradeCode = '{79C25959-C28A-4ED8-8984-85ED525476C3}'
 $MachineProgramFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
 $MachineProgramData = $env:ProgramData
@@ -45,9 +47,7 @@ function Assert-MachineYears([string[]]$Present, [string]$Label) {
       $assembly = [string]$x.RevitAddIns.AddIn.Assembly
       Assert ($assembly -eq $boot) "[$Label] Revit $y manifest's <Assembly> is the absolute bootstrap path $boot (got '$assembly')"
       Assert (Test-Path $boot -PathType Leaf) "[$Label] $boot present"
-      foreach ($f in 'RST.Engine.dll', 'RST.UI.dll', 'RST.Core.dll', 'RST.Engine.deps.json') {
-        Assert (Test-Path (Join-Path $engine $f) -PathType Leaf) "[$Label] $engine\$f present"
-      }
+      Assert-RstEngineLayout $engine $y
       Assert (-not (Test-Path (Join-Path (Split-Path $boot) 'RST.Engine.dll'))) "[$Label] the engine is in app\ beside the bootstrap, not with it"
     } else {
       Assert (-not (Test-Path $manifest)) "[$Label] no $manifest (Revit $y not detected)"

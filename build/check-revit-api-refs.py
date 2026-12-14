@@ -168,9 +168,24 @@ def check(directory):
         raise ValueError(f'{directory}: expected a staged R25/R26/R27 directory with a recorded floor')
     print(f'{directory}: package floor {".".join(map(str, FLOOR[year]))} (decision #26)')
     failed = False
-    for rel in ('app/RST.Engine.dll', 'addins/RST.Bootstrap.dll'):
+    base = 10 if year == 2027 else 8
+    payloads = [('addins/RST.Bootstrap.dll', base), ('app/RST.Engine.dll', base)]
+    if year in (2025, 2026):
+        payloads.append(('app/net10/RST.Engine.dll', 10))
+    for rel, clr in payloads:
         path = directory / rel
         refs = list(Metadata(path).assemblies())
+        # Check the compiled binaries, not only the directory name or deps.json.
+        # RST.Core is a single portable net8 library, shared by both runtimes.
+        binaries = [(path, refs)]
+        if path.name == 'RST.Engine.dll':
+            ui = path.with_name('RST.UI.dll')
+            binaries.append((ui, list(Metadata(ui).assemblies())))
+        for binary, entries in binaries:
+            runtimes = [v[0] for name, v, _ in entries if name == 'System.Runtime']
+            if runtimes != [clr]:
+                raise ValueError(f'{binary}: expected System.Runtime {clr}, found {runtimes}')
+            print(f'OK: {binary}: .NET {clr}')
         for required in ('RevitAPI', 'RevitAPIUI'):
             if not any(name == required for name, _, _ in refs):
                 raise ValueError(f'{path}: missing {required} AssemblyRef')
@@ -221,12 +236,22 @@ def self_test():
     floor_refs = [('RevitAPI', (26, 0, 4, 0)), ('RevitAPIUI', (26, 0, 4, 0))]
     cases = 0
     for extra in (False, True):
-        for refs, failed in ((floor_refs, False),
-                             ([('RevitAPI', (26, 1, 0, 0))] + floor_refs, True)):
-            with patch.object(Path, 'read_bytes', return_value=fixture(refs, extra)):
-                assert [(name, version) for name, version, _ in Metadata('fixture').assemblies()] == refs
-                with contextlib.redirect_stdout(io.StringIO()):
-                    assert check(Path('R26')) == failed, (extra, refs)
+        for elevated, wrong_runtime in ((False, False), (True, False), (False, True)):
+            def image(path):
+                updated = 'net10' in path.parts
+                clr = 10 if updated and not wrong_runtime else 8
+                refs = [('System.Runtime', (clr, 0, 0, 0))] + floor_refs
+                if elevated and updated:
+                    refs.append(('RevitAPI', (26, 1, 0, 0)))
+                return fixture(refs, extra)
+
+            with patch.object(Path, 'read_bytes', image), contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    failed = check(Path('R26'))
+                except ValueError as ex:
+                    assert wrong_runtime and 'expected System.Runtime 10' in str(ex)
+                else:
+                    assert not wrong_runtime and failed == elevated
             cases += 1
     print(f'Self-test passed ({cases} cases)')
     return 0
