@@ -86,6 +86,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot '..\installer\assert-engine-layout.ps1')
 
 $RstCode = '{AF0331FC-5280-492A-94BD-95EDF108BE74}'
 $BundleCode = '{2BE2BE5D-9203-4344-A70D-E735D3B041A3}'
@@ -279,6 +280,7 @@ function Assert-Rst([bool]$Present, [string]$Label) {
   if ($Present) {
     Assert ($r.Count -eq 1) "[$Label] exactly one RST product"
     foreach ($y in $Years.Keys) {
+      Assert-RstEngineLayout (Join-Path $AppData "RST\$($Years[$y])\app") $y
       $t = Get-YearTrees $y
       foreach ($d in $t.Keys) { foreach ($f in $t[$d]) { Assert (Test-Path (Join-Path $AppData "$d\$f") -PathType Leaf) "[$Label] $d\$f present" } }
     }

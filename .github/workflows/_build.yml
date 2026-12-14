@@ -146,11 +146,10 @@ jobs:
   # RuntimeTests invokes the real WPF assemblies (the windows, IconAssets)
   # — it can only RUN on Windows. No Revit needed, so windows-latest
   # suffices and the self-hosted Revit runner stays out of the PR gate.
-  # R27 leg (feature #11, D5): the same contracts on net10.0-windows.
-  # R26 leg (SC-045): the 2026 build (net8.0-windows, its own Revit API
-  # pins) runs the same contracts, since Revit 2026 is a shipped year.
+  # Test the released combinations, including the .NET 8 bootstrap running
+  # inside the .NET 10 host on updated Revit 2025 and 2026.
   test-runtime:
-    name: Test (runtime, Windows)
+    name: Test (runtime, Windows, ${{ matrix.major }} .NET ${{ matrix.clr }})
     runs-on: windows-latest
     permissions:
       contents: read
@@ -158,27 +157,32 @@ jobs:
       fail-fast: false
       matrix:
         major: [R25, R26, R27]
+        clr: [8, 10]
+        exclude:
+          - major: R27
+            clr: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
-      - uses: actions/setup-dotnet@v4
-        if: matrix.major == 'R27'
-        with:
-          dotnet-version: '10.0.x'
-      - run: dotnet test src/RST.RuntimeTests/RST.RuntimeTests.csproj -c "Release ${{ matrix.major }}" --nologo
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: >-
+          dotnet test src/RST.RuntimeTests/RST.RuntimeTests.csproj
+          -c "Release ${{ matrix.major }}" --nologo
+          -p:RevitTargetFramework=net${{ matrix.clr }}.0-windows
       # Spec #16 screenshot pipeline: the runtime tests write PNGs (and a
       # capture-environment .txt) under TestResults/screenshots. Uploaded even
       # when a test fails, so a broken render can be looked at. One upload per
       # run: this job is a per-major matrix (feature #11) and only the R25
       # leg uploads, so the fixed artifact name never collides.
       - name: List screenshots
-        if: always() && matrix.major == 'R25'
+        if: always() && matrix.major == 'R25' && matrix.clr == 8
         shell: bash
         run: find TestResults/screenshots -type f -exec ls -l {} + || true
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.major == 'R25'
+        if: always() && matrix.major == 'R25' && matrix.clr == 8
         with:
           name: RST-screenshots
           path: |
@@ -258,13 +262,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
-      # SDK 10 is GA (10.0.203 as of 2026-05-10); install alongside SDK 8
-      # only when building R27 to keep R25/R26 jobs lean.
-      - uses: actions/setup-dotnet@v4
-        if: matrix.major == 'R27'
-        with:
-          dotnet-version: '10.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
       # SC-054: the release's a.b.c stamps every RST assembly (FileVersion,
       # InformationalVersion); 3.8.99-dev (RstDevVersion) on push/PR. stage.sh checks
       # the staged binaries carry it (build/check-version-stamp.py).

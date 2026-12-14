@@ -21,13 +21,13 @@
     <RevitVersion Condition="$(Configuration.Contains('R27'))">2027</RevitVersion>
   </PropertyGroup>
 
-  <!-- Target framework selected from Revit version:
-         2025, 2026   → net8.0-windows
-         2027         → net10.0-windows (requires .NET 10 SDK installed) -->
+  <!-- One bootstrap at the runtime floor of each year. build/stage.sh
+       also builds the 2025.5+ and 2026.5+ engines with
+       -p:RevitTargetFramework=net10.0-windows, keeping the same API pins. -->
   <PropertyGroup>
-    <RevitTargetFramework Condition="'$(RevitVersion)' == '2025'">net8.0-windows</RevitTargetFramework>
-    <RevitTargetFramework Condition="'$(RevitVersion)' == '2026'">net8.0-windows</RevitTargetFramework>
-    <RevitTargetFramework Condition="'$(RevitVersion)' == '2027'">net10.0-windows</RevitTargetFramework>
+    <RevitBaseFramework Condition="'$(RevitVersion)' == '2025' or '$(RevitVersion)' == '2026'">net8.0-windows</RevitBaseFramework>
+    <RevitBaseFramework Condition="'$(RevitVersion)' == '2027'">net10.0-windows</RevitBaseFramework>
+    <RevitTargetFramework>$(RevitBaseFramework)</RevitTargetFramework>
   </PropertyGroup>
 
   <!-- Configuration name without the "R##" suffix (Debug/Release). -->

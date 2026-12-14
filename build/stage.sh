@@ -7,6 +7,7 @@
 #   build/R<NN>/app/{RST.Engine.dll, RST.UI.dll, RST.Core.dll, Assets/,
 #                    *.deps.json, *.pdb}
 #       → drops into %AppData%\RST\R<NN>\app\
+#   R25 and R26 also carry a complete .NET 10 engine under app/net10/.
 #   No third-party DLL (decision #33): CI runs build/check-shipped-dlls.sh
 #   on every staged folder.
 #
@@ -102,18 +103,27 @@ cp "$ADDIN_SRC"             "$OUT/addins/RST.addin"
 cp "$BOOT_BIN/RST.Bootstrap.dll" "$OUT/addins/"
 cp "$BOOT_BIN/RST.Bootstrap.pdb" "$OUT/addins/"
 
-# App payload — everything the engine emits, minus any bootstrap leftovers
-# (defensive: the bootstrap project doesn't share its bin with engine).
-cp -r "$ENGINE_BIN/." "$OUT/app/"
-rm -f "$OUT/app/RST.Bootstrap.dll" \
-      "$OUT/app/RST.Bootstrap.pdb" \
-      "$OUT/app/RST.Bootstrap.deps.json"
+# Keep each engine together with its own UI, dependencies and assets.
+# Both MSIs harvest app/ recursively, and so does the release signing job.
+stage_engine() {
+  local src="$1" dest="$2"
+  mkdir -p "$dest"
+  cp -r "$src/." "$dest/"
+  rm -f "$dest"/RST.Bootstrap.{dll,pdb,deps.json}
+  test -s "$dest/RST.Engine.deps.json"
+  python3 "$ROOT/build/check-version-stamp.py" "$VERSION" \
+    "$dest/RST.Engine.dll" "$dest/RST.UI.dll" "$dest/RST.Core.dll"
+}
 
-# SC-054: the binaries say which release they are (FileVersion and the
-# informational version), so a log or Explorer's Properties can tell.
-echo "==> version stamp ($VERSION)"
-python3 "$ROOT/build/check-version-stamp.py" "$VERSION" \
-  "$OUT/addins/RST.Bootstrap.dll" "$OUT/app/RST.Engine.dll" "$OUT/app/RST.UI.dll" "$OUT/app/RST.Core.dll"
+python3 "$ROOT/build/check-version-stamp.py" "$VERSION" "$OUT/addins/RST.Bootstrap.dll"
+stage_engine "$ENGINE_BIN" "$OUT/app"
+
+if [ "$MAJOR" != R27 ]; then
+  echo "==> .NET 10 engine for $MAJOR update 5 and later"
+  dotnet build "$ROOT/src/RST.Engine/RST.Engine.csproj" -c "$CONFIG" \
+    -p:RevitTargetFramework=net10.0-windows -p:Version="$VERSION" --nologo -v minimal
+  stage_engine "$ROOT/src/RST.Engine/bin/$CONFIG/net10.0-windows" "$OUT/app/net10"
+fi
 
 echo "==> staged:"
 ( cd "$OUT" && find addins app -type f | sort | sed 's/^/    /' )

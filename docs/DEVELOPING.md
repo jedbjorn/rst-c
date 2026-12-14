@@ -782,6 +782,8 @@ changing only its `using` line (`using Serilog;` became `using RST.Core.Logging;
 
 ## The bootstrap's assembly resolver
 
+For Revit 2025 and 2026, [staging](../installer/README.md#what-the-msi-installs) includes a .NET 8 engine in `app/` and a .NET 10 engine in `app/net10/`. The bootstrap selects the directory using the runtime in the Revit process before creating the resolver. A Revit update can therefore change the selection without a repair. Revit 2027 always uses the .NET 10 engine in `app/`.
+
 `RST.Bootstrap` loads the engine into Revit's shared default load context and registers a
 process-wide `AssemblyLoadContext.Default.Resolving` handler over `RST.Engine.deps.json`. Every
 add-in's unresolved requests reach it, but it **answers only for RST's own assemblies**: `RST` and
@@ -807,8 +809,8 @@ Because it compares versions, RST's `AssemblyVersion` is fixed at `0.1.0.0` in e
 per-release `AssemblyVersion` (`3.2.0.0`) would make a v3 copy decline a `0.1.0.0` copy already
 loaded in the same Revit process (a different major). `RST.Tests/Logging/BuildVersionTests` pins it.
 
-After the engine's `OnStartup`, the boot log records what the app folder ships:
-`Third-party DLLs shipped: none (3 RST DLLs in the app folder; decision #33)`. It is a `WRN`
+After the engine's `OnStartup`, the boot log records what the selected directory ships.
+The recursive DLL count also includes the .NET 10 engine when the selected directory is its parent. It is a `WRN`
 naming each file when the folder holds a DLL that is not RST's own (a hand-copied file, or a
 leftover from a non-MSI install). This line replaced v3.0's `Serilog bound: …` line.
 

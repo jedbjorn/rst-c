@@ -89,6 +89,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'assert-engine-layout.ps1')
 
 $UnifiedCode = '{AF0331FC-5280-492A-94BD-95EDF108BE74}'
 $PreviewCode = '{02BE4399-A563-4B15-BD12-ECF5D8486FB3}'   # retired R27 preview
@@ -242,6 +243,9 @@ function Set-RevitStubs([string[]]$Present) {
 # present, and the other years have no RST file in either tree.
 function Assert-Years([string[]]$Present, [string]$Label) {
   foreach ($y in $Years.Keys) {
+    if ($Present -contains $y) {
+      Assert-RstEngineLayout (Join-Path $AppData "RST\$($Years[$y])\app") $y
+    }
     $trees = Get-YearTrees $y
     foreach ($t in $trees.Keys) {
       $dir = Join-Path $AppData $t

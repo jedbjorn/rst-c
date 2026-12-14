@@ -46,6 +46,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'assert-engine-layout.ps1')
 
 $BuildRoot = (Resolve-Path $BuildRoot).Path
 $years = [ordered]@{ '2025' = 'R25'; '2026' = 'R26'; '2027' = 'R27' }
@@ -66,6 +67,7 @@ if ($machine) {
 
 foreach ($year in $years.Keys) {
   $nn = $years[$year]
+  Assert-RstEngineLayout (Join-Path $BuildRoot "$nn\app") $year
   $cond = Esc "REVIT${year}FOUND OR REMOVE~=`"ALL`""
   [void]$sb.AppendLine("    <ComponentGroup Id=`"Revit$year`">")
   $total = 0

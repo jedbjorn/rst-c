@@ -19,18 +19,19 @@ Releases v1.0.0 to v2.2.0 also shipped a standalone Revit 2027 preview MSI ("RST
 
 **Build-time:**
 
-- **.NET SDK 8.0** — required for the R25/R26 build path (`net8.0-windows` engine)
-- **.NET SDK 10.0** — required to stage R27 (`net10.0-windows` engine). The WiX build itself needs only SDK 8: the MSI just carries the staged files. CI installs SDK 10 via `actions/setup-dotnet` on the R27 legs.
+- **.NET SDK 8.0** for the earlier Revit 2025 and 2026 engines and the tray.
+- **.NET SDK 10.0** to stage all three Revit years. The .5 updates to Revit 2025 and 2026 use .NET 10, as does Revit 2027.
 - **WixToolset.Sdk 6.0.2** — pulled automatically when the wixproj restores. Version is pinned: the `<Files>` harvest element used in `Product.wxs` was introduced in WiX v5, so v4.x trips `WIX0005` regardless of where the element is parented (RST-040). v6.0.2 is the latest patch on the v6 line; bumping to v7 is a one-line SDK change if/when needed.
 - **Windows** for production-grade emission. WiX runs on Linux but the `WIX0000` warning ("behavior is undefined") and the absence of ICE validation make it suitable for syntax iteration only.
 
-**Pre-build artefacts** — `Product.wxs` uses `<Files Include="..\build\R<NN>\…">` to harvest the staged engine bundle. Stage all three Revit majors before building:
+**Pre-build artefacts** — `gen-revit-years.ps1` harvests each staged engine recursively. Stage all three Revit years and the tray before building.
 
 ```powershell
 # from repo root
 bash build/stage.sh R25 Release    # populates build/R25/{addins,app}/
 bash build/stage.sh R26 Release    # populates build/R26/{addins,app}/
-bash build/stage.sh R27 Release    # populates build/R27/{addins,app}/  (needs .NET 10 SDK)
+bash build/stage.sh R27 Release    # populates build/R27/{addins,app}/
+bash build/stage.sh tray Release   # populates build/Tray/
 ```
 
 `stage.sh` runs the full solution build per config and copies outputs into the layout `Product.wxs` expects. Re-running is idempotent.
@@ -113,6 +114,7 @@ The bitmaps are generated from the bundled `src/RST.Engine/Assets/branding.png` 
   RST.Engine.deps.json
   Assets\**\*
   *.pdb
+  net10\                           ← 2025 and 2026 only, same files for .NET 10
 ```
 
 No third-party DLL ships in either tree (decision #33): RST runs in Revit's shared load context,
@@ -120,7 +122,9 @@ where another add-in's copy of a same-named DLL can bind in place of RST's. CI's
 `build/check-shipped-dlls.sh` fails the Stage jobs on any DLL that is not `RST.*` and not on
 `build/third-party-allowlist.txt` (empty), and `ci-smoke.ps1` checks the installed trees.
 
-`RST.msi` carries three pairs of trees: Addins\2025 + RST\R25\app, Addins\2026 + RST\R26\app, and Addins\2027 + RST\R27\app. R25 and R26 carry the `net8.0-windows` engine. R27 carries the `net10.0-windows` engine, with its own `RST.Engine.deps.json`.
+For R25 and R26, `build/stage.sh` builds the engine and UI twice using the same Revit API references. The bootstrap targets .NET 8 and selects the engine using `Environment.Version.Major` at each Revit start. It uses `app\` on .NET 8 and `app\net10\` on .NET 10. R27 has only `app\`, targeting .NET 10. Each engine has its own dependency file and assets. The tray continues to use its existing .NET 8 build with `RollForward=Major` on PCs with only .NET 10.
+
+The MSI generator and the Windows setup tests use `assert-engine-layout.ps1` to check the required files and framework targets. The release pipeline signs all staged DLLs recursively. On a test PC, check the [bootstrap log](../docs/logging.md) for the running .NET version and the selected `appDir`. Verify that a .5 update switches R25 or R26 to `app\net10\` without reinstalling. If that directory is missing, repair the installation.
 
 **Only the Revit years installed on the computer get their trees.** The detection is the same as gantt-it and splash-it. A year counts as installed when `Revit.exe` is found in one of two places:
 - the `InstallLocation` of Revit's uninstall entry `{7346B4A0-<yy>00-0510-0000-705C0D862004}`, read from the 64-bit registry;

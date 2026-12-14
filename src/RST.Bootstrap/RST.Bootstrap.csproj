@@ -15,12 +15,12 @@
     logging is plain-text File.AppendAllText so the bootstrap can
     diagnose itself before Serilog is even on disk.
 
-    TFM tracks $(RevitTargetFramework) so each Revit major builds its
-    matching CLR. Same conditional pattern as RST.Engine.
+    Use the earliest runtime per year. The same small bootstrap must start
+    in both .NET 8 and .NET 10 on R25/R26, including in runtime tests.
   -->
 
   <PropertyGroup>
-    <TargetFramework>$(RevitTargetFramework)</TargetFramework>
+    <TargetFramework>$(RevitBaseFramework)</TargetFramework>
     <RootNamespace>RST.Bootstrap</RootNamespace>
     <AssemblyName>RST.Bootstrap</AssemblyName>
     <IsPackable>false</IsPackable>

@@ -24,9 +24,9 @@ public sealed class RstBootstrap : IExternalApplication
         {
             // Derive the per-major app dir from Revit's reported version
             // (RST-037). Each Revit major pins different Nice3point.Revit.Api
-            // versions and 2027 targets a different TFM, so engine binaries
-            // are not interchangeable between majors. The two layouts
-            // (EngineLocation):
+            // versions. Each engine is specific to its year and host CLR.
+            // EngineLocation resolves the app root in either layout before
+            // selecting the runtime subdirectory:
             //   per machine: C:\Program Files\RST\R<NN>\RST.Bootstrap.dll
             //                C:\Program Files\RST\R<NN>\app\RST.Engine.dll
             //   per user:    %AppData%\Autodesk\Revit\Addins\<year>\RST.Bootstrap.dll
@@ -34,7 +34,7 @@ public sealed class RstBootstrap : IExternalApplication
             var revitVersion = application.ControlledApplication.VersionNumber;
             var major = "R" + (revitVersion.Length >= 2 ? revitVersion.Substring(revitVersion.Length - 2) : revitVersion);
             var bootstrapDll = typeof(RstBootstrap).Assembly.Location;
-            var (appDir, layout) = EngineLocation.Resolve(
+            var (appRoot, layout) = EngineLocation.Resolve(
                 string.IsNullOrEmpty(bootstrapDll) ? null : Path.GetDirectoryName(bootstrapDll),
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 major,
@@ -45,6 +45,7 @@ public sealed class RstBootstrap : IExternalApplication
             BootLog.Info($"RST.Bootstrap {BootVersion.ProductText(bootBuild)} ({bootBuild}) loading, {RuntimeInformation.FrameworkDescription}");
             BootLog.Info($"  bootstrapDll={bootstrapDll}");
             BootLog.Info($"  revitVersion={revitVersion} major={major}");
+            var appDir = EngineLocation.ForRuntime(appRoot, major, Environment.Version.Major);
             BootLog.Info($"  appDir={appDir} (exists={Directory.Exists(appDir)}, layout: {layout})");
 
             if (!Directory.Exists(appDir))
@@ -215,13 +216,28 @@ internal static class EngineLocation
     public const string BesideBootstrap = "beside the bootstrap (per machine)";
     public const string PerUser = "per user (%AppData%)";
 
+    // The .5 updates change the CLR in place. Choose again on each Revit start,
+    // after resolving the install scope and before attaching assembly resolvers.
+    // Avoid a fallback to an incompatible engine if the installation is damaged.
+    public static string ForRuntime(string appRoot, string major, int clrMajor) =>
+        (major, clrMajor) switch
+        {
+            ("R25" or "R26", 8) or ("R27", 10) => appRoot,
+            ("R25" or "R26", 10) => Path.Combine(appRoot, "net10"),
+            _ => throw new PlatformNotSupportedException($"RST has no engine for {major} on .NET {clrMajor}.")
+        };
+
     public static (string AppDir, string Layout) Resolve(
         string? bootstrapDir, string appData, string major, Func<string, bool> fileExists)
     {
         if (!string.IsNullOrEmpty(bootstrapDir))
         {
             var beside = Path.Combine(bootstrapDir, "app");
-            if (fileExists(Path.Combine(beside, EngineFileName))) return (beside, BesideBootstrap);
+            // Either payload identifies the machine scope even if one has
+            // been removed. Never switch to a stale user copy in that case.
+            if (fileExists(Path.Combine(beside, EngineFileName))
+                || (major is "R25" or "R26" && fileExists(Path.Combine(beside, "net10", EngineFileName))))
+                return (beside, BesideBootstrap);
         }
         return (Path.Combine(appData, "RST", major, "app"), PerUser);
     }

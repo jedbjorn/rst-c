@@ -39,12 +39,12 @@ It ships as a single managed add-in for Revit 2025 through 2027, installs into t
 
 Latest release: **[github.com/jedbjorn/rst-c/releases/latest](https://github.com/jedbjorn/rst-c/releases/latest)**
 
-- `RST.msi` — Revit 2025, 2026 and 2027, for your Windows account
-- `RST-Setup.exe` — the same rst-c, plus optional Designs/OS add-ins ([Gantt-It](https://gantt-it.designs-os.com/), [Splash-It](https://splash-it.designs-os.com/), [Pick-It](https://pick-it.designs-os.com/), [Drive-It](https://drive-it.designs-os.com/) (alpha)) as checkboxes
+- **`RST-Setup.exe`** — one installer for Revit 2025, 2026 and 2027, plus optional Designs/OS add-ins ([Gantt-It](https://gantt-it.designs-os.com/), [Splash-It](https://splash-it.designs-os.com/), [Pick-It](https://pick-it.designs-os.com/), [Drive-It](https://drive-it.designs-os.com/) (alpha)) as checkboxes
+- `RST.msi` — rst-c for your Windows account
 - `RST-Machine.msi` — rst-c once for everyone on the PC, for IT (from v3.1; needs an administrator)
 - Every release file, and the DLLs and EXEs they install, is code-signed by AnJ Arch-Tech LLC (Designs/OS): see [Code signing](installer/README.md#code-signing)
 
-Per-user install; no admin rights required. Run `RST.msi` or `RST-Setup.exe`, then launch Revit — the RST tools appear on the Add-Ins tab. See [Install modes](#install-modes) for the per-machine option.
+Close Revit and run `RST-Setup.exe`. The default per-user install needs no administrator rights. RST chooses the engine for each running copy of Revit, even after a Revit update changes its .NET runtime. See [Install modes](#install-modes) for the per-machine option.
 
 ### Why rst-c
 
@@ -135,27 +135,20 @@ rst-c writes a session log under `%AppData%\RST\logs\` for every Revit launch. T
 
 ## Install
 
-`RST.msi` ships as a GitHub Release asset and covers Revit 2025, 2026 and 2027 in one installer. It installs RST only for the Revit years it finds on the computer; if you install another Revit year later, run the same `RST.msi` again and choose **Repair**.
+1. Download **`RST-Setup.exe`** from [Releases](https://github.com/jedbjorn/rst-c/releases).
+2. Close Revit and run setup. Choose **Just for me (recommended)** or **Everyone on this PC** ([Install modes](#install-modes)), accept the license and choose any optional companions.
+3. Launch Revit. The RST tools (Builder, Loader, RSTify, Health and Search-It) appear on the Add-Ins tab.
 
-1. Grab the latest from the [Releases](https://github.com/jedbjorn/rst-c/releases) page.
-2. Close Revit (the engine DLLs are locked while it is running).
-3. Run the MSI — double-click or `msiexec /i RST.msi`.
-4. Launch Revit. The RST tools (Builder, Loader, RSTify, Health and Search-It) appear on the Add-Ins tab.
-
-**Or use `RST-Setup.exe`**, the same release's setup, which installs rst-c and offers the Designs/OS companion add-ins:
-
-1. Close Revit.
-2. Run `RST-Setup.exe`. Choose **Just for me (recommended)** (the default) or **Everyone on this PC** ([Install modes](#install-modes)), accept the license, and tick any companion add-ins you want. They are unticked by default.
-3. Launch Revit.
+Setup registers RST for each supported Revit year it finds. If you add a new year later, run a repair. Updating an existing year to 2025.5 or 2026.5 requires only a restart of Revit. Both MSI packages use the same runtime selection.
 
 | Checkbox | Add-in | Silent variable |
 |---|---|---|
-| Gantt-It 1.1.0 | [Gantt-It](https://gantt-it.designs-os.com/): Gantt charts as native Revit legend views | `InstallGanttIt=1` |
-| Splash-It 1.1.0 | [Splash-It](https://splash-it.designs-os.com/): colors Revit view tabs by file | `InstallSplashIt=1` |
-| Pick-It 1.0.0 | [Pick-It](https://pick-it.designs-os.com/): picks a colour from the screen and shows its RGB values | `InstallPickIt=1` |
-| Drive-It 0.2.0 Alpha | [Drive-It](https://drive-it.designs-os.com/): connects AI agents such as Claude, ChatGPT or Codex to Revit 2026. An early release; Revit 2026 only | `InstallDriveIt=1` |
+| Gantt-It | [Gantt charts as native Revit legend views](https://gantt-it.designs-os.com/) | `InstallGanttIt=1` |
+| Splash-It | [Color Revit view tabs by file](https://splash-it.designs-os.com/) | `InstallSplashIt=1` |
+| Pick-It | [Pick a screen colour and show its RGB values](https://pick-it.designs-os.com/) | `InstallPickIt=1` |
+| Drive-It Alpha | [Connect AI agents to Revit](https://drive-it.designs-os.com/). The bundled alpha targets Revit 2026. | `InstallDriveIt=1` |
 
-A ticked add-in is installed from its own released MSI, unchanged. It is a separate product: it gets its own entry in Settings → Apps and upgrades through its own installer. An add-in that is already installed at the same or a newer version is left as it is; an older one is upgraded.
+Each selected add-in uses the released MSI listed in the [companion registry](companions/companions.json). It gets its own entry in Settings → Apps and upgrades through its own installer. Setup upgrades older versions and leaves equal or newer versions in place.
 
 **Companions are permanent.** Uninstalling RST (the "RST" entry in Settings → Apps, or `RST-Setup.exe /uninstall /quiet /norestart`) leaves them installed; remove each one from Settings → Apps.
 
@@ -167,7 +160,7 @@ RST-Setup.exe /quiet /norestart InstallGanttIt=1 InstallSplashIt=1 InstallPickIt
 
 Use either `RST.msi` or `RST-Setup.exe` on a computer, not both. If the **same version** of `RST.msi` is already installed, the setup adopts it: Settings → Apps shows two "RST" entries, and removing either one removes rst-c. An older `RST.msi` (for example v2.2.0) is upgraded in place, leaving one entry. Details: [`installer-bundle/README.md`](installer-bundle/README.md).
 
-The installer is per-user — no admin elevation required. User data (profiles, logs, branding, active-profile state) lives at `%AppData%\RST\` and is preserved across reinstalls.
+User data (profiles, logs, branding, active-profile state) lives at `%AppData%\RST\` and is preserved across reinstalls.
 
 ### Install modes
 
@@ -197,11 +190,13 @@ Deploy `RST-Machine.msi` on its own as SYSTEM. `RST-Setup.exe` is for an adminis
 
 **Switching back** to just for me is uninstall, then install: remove "RST (all users)", then install `RST.msi`. Details: [`installer/README.md`](installer/README.md#per-machine-install-rst-machinemsi) and [docs/tray.md](docs/tray.md#installed-for-everyone-on-this-pc-it).
 
-| Revit version | Installer | TFM |
-|---|---|---|
-| 2025 | `RST.msi` | `net8.0-windows` |
-| 2026 | `RST.msi` | `net8.0-windows` |
-| 2027 | `RST.msi` | `net10.0-windows` |
+RST checks the .NET runtime in the Revit process at every startup. Different Revit years on one PC can load different builds at the same time.
+
+| Revit version | Engine |
+|---|---|
+| 2025 through 2025.4.x and 2026 through 2026.4.x | .NET 8 |
+| 2025.5 and later 2025 updates, 2026.5 and later 2026 updates | .NET 10 |
+| 2027 | .NET 10 |
 
 **If you installed the Revit 2027 preview:** releases v1.0.0 to v2.2.0 shipped Revit 2027 as a separate preview MSI. Revit 2027 is now included in `RST.msi`, and installing it removes the "RST (Revit 2027 preview)" entry from Settings → Apps automatically, including under `msiexec /qn`. Your profiles and settings are kept.
 
@@ -232,7 +227,7 @@ Revit's journal file logs `Assembly version conflict in some references in RST.B
 
 ## Build
 
-Local builds need the .NET 8 SDK. Revit 2027 additionally requires the .NET 10 SDK. Revit API references resolve from NuGet.
+Install both the .NET 8 and .NET 10 SDKs to build all runtime variants. Revit API references resolve from NuGet.
 
 ```bash
 dotnet restore
@@ -248,7 +243,7 @@ build/stage.sh R25              # Release config by default → build/R25/{addin
 build/stage.sh R26 Debug        # Debug build for VM diagnostics
 ```
 
-For an MSI build, stage all three majors (`build/stage.sh R25`, `R26`, `R27`), then run `dotnet build installer\RST.Installer.wixproj` on Windows. It produces one `RST.msi` covering Revit 2025–2027. Add `-p:RstScope=machine` for `RST-Machine.msi`.
+For an MSI build, stage all three majors and the tray (`build/stage.sh R25`, `R26`, `R27`, `tray`), then run `dotnet build installer\RST.Installer.wixproj` on Windows. It produces one `RST.msi` covering Revit 2025–2027. Add `-p:RstScope=machine` for `RST-Machine.msi`.
 
 See [docs/DEVELOPING.md](docs/DEVELOPING.md) for the WPF architecture, the vendored family UI kit, and the screenshot tests.
 
